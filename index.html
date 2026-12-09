@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>North Pole Rebus Decoder</title>
   <style>
     :root {
@@ -17,531 +17,652 @@
       --blue: #38bdf8;
       --radius: 16px;
     }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
-      margin: 0;
-      padding: 14px;
-      min-height: 100dvh;
+      margin: 0; padding: 14px; min-height: 100vh; min-height: 100dvh;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       background: radial-gradient(circle at top, #172744 0%, var(--bg) 72%);
+      background-attachment: fixed;
       color: var(--text);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      overflow-x: hidden;
+      display: flex; flex-direction: column; align-items: center; overflow-x: hidden;
     }
-
-    .app-shell {
-      width: 100%;
-      max-width: 460px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 2px;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      user-select: none;
-      cursor: pointer;
-    }
-
-    .brand-icon {
-      font-size: 1.7rem;
-      line-height: 1;
-    }
-
-    .brand h1 {
-      margin: 0;
-      font-size: 1.08rem;
-      font-weight: 800;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      color: var(--gold);
-    }
-
-    .brand p {
-      margin: 2px 0 0;
-      font-size: 0.74rem;
-      color: var(--muted);
-    }
-
+    .app-shell { width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 14px; position: relative; z-index: 1; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px; }
+    .brand { display: flex; align-items: center; gap: 10px; user-select: none; }
+    .brand-icon { font-size: 1.7rem; line-height: 1; }
+    .brand h1 { margin: 0; font-size: 1.08rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--gold); }
+    .brand p { margin: 2px 0 0; font-size: 0.74rem; color: var(--muted); }
     .icon-btn {
-      min-width: 44px;
-      min-height: 44px;
-      border-radius: 12px;
-      border: 1px solid var(--card-border);
-      background: var(--card);
-      color: var(--text);
-      font-size: 1.15rem;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
+      min-width: 44px; min-height: 44px; border-radius: 12px; border: 1px solid var(--card-border);
+      background: var(--card); color: var(--text); font-size: 1.15rem;
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
     }
+    .icon-btn:active, .btn:active { transform: scale(0.97); }
+    .hidden { display: none !important; }
+    .card { background: var(--card); border: 1px solid var(--card-border); border-radius: var(--radius); padding: 16px; box-shadow: 0 12px 26px rgba(0,0,0,0.35); }
 
-    .icon-btn:active {
-      transform: scale(0.96);
-    }
-
-    .hidden {
-      display: none !important;
-    }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--card-border);
-      border-radius: var(--radius);
-      padding: 16px;
-      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.35);
-    }
-
-    /* Step Pills */
-    .step-bar {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-
+    /* Step pills */
+    .step-bar { display: grid; gap: 8px; }
     .step-pill {
-      padding: 9px 10px;
-      border-radius: 12px;
-      border: 1px solid #263859;
-      background: #0d1626;
-      font-size: 0.8rem;
-      font-weight: 800;
-      text-align: center;
-      color: var(--muted);
+      padding: 9px 6px; border-radius: 12px; border: 1px solid #263859; background: #0d1626;
+      font-size: 0.8rem; font-weight: 800; text-align: center; color: var(--muted);
     }
+    .step-pill.active { border-color: var(--gold); background: rgba(251,191,36,0.14); color: var(--gold); }
+    .step-pill.solved { border-color: var(--green); background: rgba(34,197,94,0.16); color: #86efac; }
 
-    .step-pill.active {
-      border-color: var(--gold);
-      background: rgba(251, 191, 36, 0.14);
-      color: var(--gold);
-    }
-
-    .step-pill.solved {
-      border-color: var(--green);
-      background: rgba(34, 197, 94, 0.16);
-      color: #86efac;
-    }
-
-    /* Rebus Stage Card */
-    .rebus-card {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      transition: opacity 0.25s ease;
-    }
-
-    .rebus-card.locked {
-      opacity: 0.55;
-      pointer-events: none;
-    }
-
-    .rebus-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .rebus-badge {
-      font-size: 0.76rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--blue);
-    }
-
-    .rebus-status {
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: var(--muted);
-    }
-
-    .rebus-status.done {
-      color: #4ade80;
-    }
-
+    /* Rebus cards */
+    #puzzleList { display: flex; flex-direction: column; gap: 14px; }
+    .rebus-card { display: flex; flex-direction: column; gap: 12px; transition: opacity 0.25s ease; }
+    .rebus-card.locked { opacity: 0.5; }
+    .rebus-card.locked .answer-row, .rebus-card.locked .hint-link { pointer-events: none; }
+    .rebus-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .rebus-badge { font-size: 0.76rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--blue); }
+    .rebus-status { font-size: 0.78rem; font-weight: 700; color: var(--muted); }
+    .rebus-status.done { color: #4ade80; }
     .rebus-canvas {
-      min-height: 132px;
-      border-radius: 14px;
-      background: linear-gradient(180deg, #08101c 0%, #0d182b 100%);
-      border: 2px dashed #2c4268;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      gap: 6px;
+      min-height: 132px; border-radius: 14px; background: linear-gradient(180deg, #08101c 0%, #0d182b 100%);
+      border: 2px dashed #2c4268; padding: 16px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center; gap: 8px;
     }
-
-    .rebus-canvas.solved-box {
-      border-style: solid;
-      border-color: var(--green);
-      background: rgba(34, 197, 94, 0.1);
-    }
-
+    .rebus-canvas.solved-box { border-style: solid; border-color: var(--green); background: rgba(34,197,94,0.1); }
     .rebus-visual {
-      font-size: 1.55rem;
-      font-weight: 900;
-      letter-spacing: 0.06em;
-      line-height: 1.3;
-      color: #f8fafc;
-      word-break: break-word;
+      font-size: 1.7rem; font-weight: 900; letter-spacing: 0.06em; line-height: 1.35;
+      color: #fcd34d; word-break: break-word;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.15em;
     }
+    .rebus-visual.blurred { filter: blur(9px); user-select: none; }
+    .rebus-visual sup { font-size: 0.55em; }
+    .rebus-visual .op { color: var(--muted); margin: 0 0.15em; font-weight: 700; }
+    .rebus-visual .tiny { font-size: 0.42em; letter-spacing: 0.02em; align-self: flex-end; margin-bottom: 0.35em; }
+    .rebus-visual .stack { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
+    .rebus-visual .bar { display: block; width: 100%; min-width: 70px; height: 3px; border-radius: 2px; background: #94a3b8; }
+    .rebus-visual .paint-white { color: #ffffff; text-shadow: 0 0 14px rgba(255,255,255,0.75); }
+    .rebus-visual .paint-blue { color: #38bdf8; text-shadow: 0 0 14px rgba(56,189,248,0.7); }
+    .rebus-sub { font-size: 0.8rem; color: var(--muted); }
+    .solved-answer { font-size: 0.95rem; font-weight: 800; color: #86efac; letter-spacing: 0.05em; text-transform: uppercase; }
 
-    .rebus-sub {
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
-
-    .answer-row {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 8px;
-    }
-
+    .answer-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
     .answer-row input {
-      width: 100%;
-      min-height: 46px;
-      border-radius: 12px;
-      border: 1px solid #334155;
-      background: #08101c;
-      color: var(--text);
-      padding: 10px 12px;
-      font-size: 0.96rem;
-      font-weight: 700;
-      text-transform: uppercase;
+      width: 100%; min-height: 46px; border-radius: 12px; border: 1px solid #334155; background: #08101c;
+      color: var(--text); padding: 10px 12px; font-size: 16px; font-weight: 700; text-transform: uppercase;
     }
-
-    .answer-row input.shake {
-      border-color: var(--red);
-      animation: shakeInput 0.35s ease;
-    }
-
-    @keyframes shakeInput {
-      0%, 100% { transform: translateX(0); }
-      25% { transform: translateX(-5px); }
-      75% { transform: translateX(5px); }
-    }
+    .answer-row input:focus { outline: 2px solid var(--blue); outline-offset: 1px; }
+    .answer-row input.shake { border-color: var(--red); animation: shakeInput 0.35s ease; }
+    @keyframes shakeInput { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 
     .btn {
-      min-height: 46px;
-      border-radius: 12px;
-      border: none;
-      font-size: 0.92rem;
-      font-weight: 800;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 10px 16px;
+      min-height: 46px; border-radius: 12px; border: none; font-size: 0.92rem; font-weight: 800; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 16px; font-family: inherit;
     }
+    .btn-primary { background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff; }
+    .btn-gold { background: linear-gradient(135deg, #f59e0b, #d97706); color: #0f172a; width: 100%; }
+    .btn-success { background: linear-gradient(135deg, #16a34a, #15803d); color: #fff; }
+    .btn-secondary { background: #1e293b; color: var(--text); border: 1px solid #334155; }
+    .btn-danger { background: #3b0d12; color: #fecaca; border: 1px solid #7f1d1d; }
+    .btn-small { min-height: 38px; padding: 6px 12px; font-size: 0.82rem; }
 
-    .btn:active {
-      transform: scale(0.98);
+    .hint-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.8rem; color: var(--muted); }
+    .feedback.good { color: #4ade80; font-weight: 700; }
+    .feedback.bad { color: #fca5a5; font-weight: 700; }
+    .feedback.close { color: var(--gold); font-weight: 700; }
+    .hint-link { background: none; border: none; color: var(--gold); font-weight: 700; font-size: 0.8rem; cursor: pointer; padding: 6px 4px; min-height: 36px; white-space: nowrap; font-family: inherit; }
+    .hint-box {
+      font-size: 0.84rem; line-height: 1.45; color: #fde68a; background: rgba(251,191,36,0.08);
+      border: 1px solid rgba(251,191,36,0.3); border-radius: 10px; padding: 9px 11px;
     }
+    .hint-box .pattern { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; letter-spacing: 0.18em; color: #fff; display: block; margin-top: 4px; word-break: break-word; }
 
-    .btn-primary {
-      background: linear-gradient(135deg, #0284c7, #2563eb);
-      color: #fff;
-    }
-
-    .btn-gold {
-      background: linear-gradient(135deg, #f59e0b, #d97706);
-      color: #0f172a;
-      width: 100%;
-    }
-
-    .btn-success {
-      background: linear-gradient(135deg, #16a34a, #15803d);
-      color: #fff;
-    }
-
-    .btn-secondary {
-      background: #1e293b;
-      color: var(--text);
-      border: 1px solid #334155;
-    }
-
-    .hint-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
-
-    .hint-link {
-      background: none;
-      border: none;
-      color: var(--gold);
-      font-weight: 700;
-      font-size: 0.8rem;
-      cursor: pointer;
-      padding: 6px 4px;
-      min-height: 36px;
-    }
-
-    /* Victory Card */
-    .victory-card {
-      border: 2px solid var(--green);
-      background: linear-gradient(180deg, rgba(22, 163, 74, 0.24), rgba(17, 28, 48, 0.96));
-      text-align: center;
-    }
-
-    .victory-card h2 {
-      margin: 0 0 6px;
-      color: #4ade80;
-      font-size: 1.24rem;
-      letter-spacing: 0.04em;
-    }
-
+    /* Victory */
+    .victory-card { border: 2px solid var(--green); background: linear-gradient(180deg, rgba(22,163,74,0.24), rgba(17,28,48,0.96)); text-align: center; }
+    .victory-card h2 { margin: 0 0 6px; color: #4ade80; font-size: 1.24rem; letter-spacing: 0.04em; }
     .secret-box {
-      margin: 12px 0;
-      padding: 14px;
-      border-radius: 12px;
-      background: #060b14;
-      border: 1px solid var(--green);
+      margin: 12px 0; padding: 14px; border-radius: 12px; background: #060b14; border: 1px solid var(--green);
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 1.45rem;
-      font-weight: 800;
-      letter-spacing: 0.1em;
-      color: #fef08a;
-      word-break: break-all;
+      font-size: 1.45rem; font-weight: 800; letter-spacing: 0.1em; color: #fef08a; word-break: break-all;
     }
 
     /* Modals */
     .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(2, 6, 23, 0.85);
-      backdrop-filter: blur(4px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 50;
+      position: fixed; inset: 0; background: rgba(2,6,23,0.85); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50;
     }
-
     .modal-panel {
-      width: 100%;
-      max-width: 460px;
-      max-height: 90dvh;
-      overflow-y: auto;
-      background: #0f172a;
-      border: 1px solid #334155;
-      border-radius: 18px;
-      padding: 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
+      width: 100%; max-width: 460px; max-height: 90vh; max-height: 90dvh; overflow-y: auto;
+      background: #0f172a; border: 1px solid #334155; border-radius: 18px; padding: 18px;
+      display: flex; flex-direction: column; gap: 14px;
     }
-
-    .modal-panel h2 {
-      margin: 0;
-      font-size: 1.12rem;
+    .modal-panel h2 { margin: 0; font-size: 1.12rem; }
+    .modal-panel h3 { margin: 4px 0 0; font-size: 0.86rem; color: var(--gold); text-transform: uppercase; letter-spacing: 0.06em; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 0.76rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .field input, .field select {
+      width: 100%; min-height: 44px; border-radius: 10px; border: 1px solid #334155; background: #08101c;
+      color: var(--text); padding: 10px 12px; font-size: 16px; font-family: inherit;
     }
-
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-
-    .field label {
-      font-size: 0.76rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--muted);
-    }
-
-    .field input,
-    .field select {
-      width: 100%;
-      min-height: 44px;
-      border-radius: 10px;
-      border: 1px solid #334155;
-      background: #08101c;
-      color: var(--text);
-      padding: 10px 12px;
-      font-size: 0.94rem;
-      font-family: inherit;
-    }
-
-    .char-badge {
-      display: inline-flex;
-      align-items: center;
-      justify-content: space-between;
-      width: 100%;
-      padding: 8px 12px;
-      border-radius: 10px;
-      font-size: 0.82rem;
-      font-weight: 700;
-      background: rgba(34, 197, 94, 0.14);
-      border: 1px solid rgba(34, 197, 94, 0.45);
-      color: #86efac;
-    }
-
-    .char-badge.over {
-      background: rgba(239, 68, 68, 0.16);
-      border-color: rgba(239, 68, 68, 0.5);
-      color: #fca5a5;
-    }
-
+    .slot-row { display: grid; grid-template-columns: 28px 1fr 40px; gap: 8px; align-items: center; }
+    .slot-num { font-weight: 800; color: var(--blue); text-align: center; }
+    .slot-row .icon-btn { min-width: 40px; min-height: 40px; font-size: 0.95rem; }
+    .slot-preview { grid-column: 2 / 4; font-size: 1.05rem; color: #fcd34d; margin-top: -2px; }
+    .slot-preview .op { color: var(--muted); }
+    .slot-preview .stack { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; font-size: 0.8em; }
+    .slot-preview .bar { display: block; width: 100%; height: 2px; background: #94a3b8; }
+    .slot-preview .tiny { font-size: 0.6em; }
+    .slot-preview .paint-white { color: #fff; } .slot-preview .paint-blue { color: #38bdf8; }
+    .slots { display: flex; flex-direction: column; gap: 10px; }
     .url-box {
-      width: 100%;
-      min-height: 58px;
-      border-radius: 10px;
-      border: 1px solid #334155;
-      background: #060b14;
-      color: #38bdf8;
-      padding: 10px;
-      font-size: 0.8rem;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      word-break: break-all;
-      resize: none;
+      width: 100%; min-height: 70px; border-radius: 10px; border: 1px solid #334155; background: #060b14;
+      color: #38bdf8; padding: 10px; font-size: 0.78rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; word-break: break-all; resize: none;
     }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .error-text { color: #f87171; font-size: 0.82rem; margin: 0; }
+    .hint-text { color: var(--muted); font-size: 0.78rem; margin: 0; line-height: 1.45; }
+    .ok-text { color: #4ade80; font-size: 0.82rem; margin: 0; font-weight: 700; }
+    .answer-key { margin: 0; padding-left: 20px; font-size: 0.86rem; line-height: 1.6; }
+    .answer-key b { color: #fde68a; }
+    details.key summary { cursor: pointer; color: var(--gold); font-weight: 700; font-size: 0.86rem; }
+    hr.sep { border: none; border-top: 1px solid #1e293b; margin: 2px 0; width: 100%; }
 
-    .btn-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    .error-text {
-      color: #f87171;
-      font-size: 0.82rem;
-      margin: 0;
-    }
-
-    .hint-text {
-      color: var(--muted);
-      font-size: 0.78rem;
-      margin: 0;
-      line-height: 1.4;
-    }
+    /* Gentle snow */
+    .snow { position: fixed; top: -2em; color: rgba(255,255,255,0.55); pointer-events: none; z-index: 0; animation: fall linear infinite; }
+    @keyframes fall { to { transform: translateY(110vh) rotate(200deg); } }
+    @media (prefers-reduced-motion: reduce) { .snow { display: none; } }
   </style>
 </head>
 <body>
   <div class="app-shell">
     <header>
-      <div class="brand" id="secretHeader" title="North Pole Rebus Decoder">
+      <div class="brand" title="North Pole Rebus Decoder">
         <span class="brand-icon">🧩</span>
         <div>
           <h1>Rebus Decoder</h1>
-          <p>Solve Both Visual Puzzles to Unlock</p>
+          <p id="tagline">Solve every picture puzzle to unlock the secret word</p>
         </div>
       </div>
-      <button class="icon-btn" id="openSettingsBtn" aria-label="Organizer Settings" title="Organizer Settings">⚙️</button>
+      <button class="icon-btn" id="openSettingsBtn" aria-label="Organizer settings" title="Organizer settings">⚙️</button>
     </header>
 
-    <!-- Progress Steps -->
-    <div class="step-bar">
-      <div class="step-pill active" id="stepPill1">1. Rebus Puzzle #1</div>
-      <div class="step-pill" id="stepPill2">2. Rebus Puzzle #2</div>
-    </div>
+    <div class="step-bar" id="stepBar"></div>
 
-    <!-- Victory Reveal Card -->
     <section class="card victory-card hidden" id="victoryCard">
-      <h2>🎄 BOTH PUZZLES SOLVED!</h2>
-      <p style="margin: 0; font-size: 0.88rem; color: #dcfce7;">You cracked the North Pole visual cipher! Copy this secret word into Goosechase:</p>
-      <div class="secret-box" id="secretOutput">SNOWFLAKE</div>
+      <h2>🎄 ALL PUZZLES SOLVED!</h2>
+      <p style="margin: 0; font-size: 0.88rem; color: #dcfce7;">You cracked the North Pole picture code! Type this secret word into Goosechase:</p>
+      <div class="secret-box" id="secretOutput"></div>
       <button class="btn btn-gold" id="copySecretBtn">📋 Copy Secret Word</button>
     </section>
 
-    <!-- Rebus 1 Card -->
-    <section class="card rebus-card" id="card1">
-      <div class="rebus-header">
-        <span class="rebus-badge">Visual Puzzle #1</span>
-        <span class="rebus-status" id="status1">Unsolved</span>
-      </div>
-      <div class="rebus-canvas" id="canvas1">
-        <div class="rebus-visual" id="visual1"></div>
-        <div class="rebus-sub" id="sub1">Decode the holiday phrase or word</div>
-      </div>
-      <div class="answer-row" id="controls1">
-        <input type="text" id="input1" placeholder="Type answer..." autocomplete="off" />
-        <button class="btn btn-primary" id="checkBtn1">Check</button>
-      </div>
-      <div class="hint-bar">
-        <span id="feedback1">Solve Puzzle #1 to unlock Puzzle #2</span>
-        <button type="button" class="hint-link" id="hintBtn1">💡 Need a hint?</button>
-      </div>
-    </section>
-
-    <!-- Rebus 2 Card -->
-    <section class="card rebus-card locked" id="card2">
-      <div class="rebus-header">
-        <span class="rebus-badge">Visual Puzzle #2</span>
-        <span class="rebus-status" id="status2">🔒 Locked</span>
-      </div>
-      <div class="rebus-canvas" id="canvas2">
-        <div class="rebus-visual" id="visual2"></div>
-        <div class="rebus-sub" id="sub2">Unlocks after Puzzle #1</div>
-      </div>
-      <div class="answer-row" id="controls2">
-        <input type="text" id="input2" placeholder="Type answer..." autocomplete="off" />
-        <button class="btn btn-primary" id="checkBtn2">Check</button>
-      </div>
-      <div class="hint-bar">
-        <span id="feedback2">Complete Puzzle #1 first</span>
-        <button type="button" class="hint-link" id="hintBtn2">💡 Need a hint?</button>
-      </div>
-    </section>
+    <div id="puzzleList"></div>
   </div>
 
-  <!-- PIN Lock Modal -->
+  <!-- PIN modal -->
   <div class="modal-backdrop hidden" id="pinModal">
     <div class="modal-panel">
       <h2>🔒 Organizer Access Only</h2>
-      <p class="hint-text">Enter your 4-digit Organizer PIN to choose rebus puzzles, view answers, or generate Goosechase links.</p>
+      <p class="hint-text">Enter the Organizer PIN to choose puzzles, see the answers, or make a Goosechase link.</p>
       <div class="field">
         <label for="pinInput">Organizer PIN</label>
-        <input type="password" id="pinInput" inputmode="numeric" maxlength="8" placeholder="••••" />
+        <input type="password" id="pinInput" inputmode="numeric" maxlength="8" placeholder="••••" autocomplete="off">
       </div>
       <p class="error-text hidden" id="pinError">Incorrect PIN. Try again.</p>
       <div class="btn-row">
         <button class="btn btn-secondary" id="closePinBtn">Cancel</button>
-        <button class="btn btn-gold" id="submitPinBtn">Unlock Settings</button>
+        <button class="btn btn-gold" id="submitPinBtn">Unlock</button>
       </div>
     </div>
   </div>
 
-  <!-- Organizer Setup Modal -->
+  <!-- Organizer setup modal -->
   <div class="modal-backdrop hidden" id="setupModal">
     <div class="modal-panel">
       <div style="display:flex; justify-content:space-between; align-items:center;">
-        <h2>⚙️ Rebus Decoder Setup</h2>
+        <h2>⚙️ Organizer Setup</h2>
         <button class="icon-btn" id="closeSetupBtn" aria-label="Close">✕</button>
       </div>
 
       <div class="field">
-        <label for="secretInput">Secret Goosechase Word</label>
-        <input type="text" id="secretInput" maxlength="28" placeholder="SNOWFLAKE" />
+        <label for="secretInput">Secret Goosechase word (shown at the end)</label>
+        <input type="text" id="secretInput" maxlength="28" placeholder="SNOWFLAKE" autocomplete="off">
       </div>
 
+      <h3>Puzzles in this game</h3>
+      <div class="slots" id="slots"></div>
+      <div class="btn-row">
+        <button class="btn btn-secondary btn-small" id="addSlotBtn">➕ Add puzzle</button>
+        <button class="btn btn-secondary btn-small" id="randomBtn">🎲 Shuffle picks</button>
+      </div>
       <div class="field">
-        <label for="presetSelect">2-Puzzle Rebus Pair</label>
-        <select id="presetSelect">
-          <option value="0">Pair 1: "Silent Night" + "Rudolph the Red-
+        <label for="randomLevel">Shuffle picks from</label>
+        <select id="randomLevel">
+          <option value="any">Any difficulty</option>
+          <option value="Easy">Easy only (great for kids)</option>
+          <option value="Medium">Medium only</option>
+          <option value="Hard">Hard only</option>
+        </select>
+      </div>
+
+      <details class="key">
+        <summary>🔑 Show answer key</summary>
+        <ol class="answer-key" id="answerKey"></ol>
+      </details>
+
+      <div class="field">
+        <label for="pinSetInput">Organizer PIN</label>
+        <input type="text" id="pinSetInput" inputmode="numeric" maxlength="8" placeholder="1225" autocomplete="off">
+      </div>
+
+      <hr class="sep">
+      <h3>Save &amp; share</h3>
+      <button class="btn btn-success" id="applyBtn">✅ Save &amp; play on this device</button>
+      <button class="btn btn-primary" id="linkBtn">🔗 Make Goosechase link</button>
+      <textarea class="url-box hidden" id="urlBox" readonly></textarea>
+      <button class="btn btn-secondary hidden" id="copyLinkBtn">📋 Copy link</button>
+      <button class="btn btn-secondary" id="downloadBtn">⬇️ Download app with these puzzles built in</button>
+      <p class="hint-text">The <b>link</b> works when this page is hosted online — paste it into a Goosechase mission. The <b>download</b> saves a copy of this app with your puzzles and secret word as its starting game, handy for hosting somewhere new.</p>
+      <p class="ok-text hidden" id="setupMsg"></p>
+
+      <hr class="sep">
+      <button class="btn btn-danger btn-small" id="resetBtn">↺ Reset progress on this device</button>
+    </div>
+  </div>
+
+  <script>
+  /*BAKED*/const BAKED = null;/*END*/
+  const PRISTINE_SOURCE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+
+  /* ---------- Built-in Christmas rebus puzzles ---------- */
+  const PLUS = '<span class="op">+</span>';
+  const stack = (top, bottom) => `<span class="stack"><span>${top}</span><span class="bar"></span><span>${bottom}</span></span>`;
+
+  const PUZZLES = [
+    // Easy
+    { id: 'reindeer', d: 'Easy', answer: 'Reindeer', alts: ['Rain deer'], html: `🌧️${PLUS}🦌`, hint: 'Say the weather out loud, then name the animal.' },
+    { id: 'snowman', d: 'Easy', answer: 'Snowman', html: `❄️${PLUS}👨`, hint: 'Frozen flakes + a guy.' },
+    { id: 'snowball', d: 'Easy', answer: 'Snowball', html: `❄️${PLUS}⚽`, hint: 'Frozen flakes + something you kick.' },
+    { id: 'snowangel', d: 'Easy', answer: 'Snow angel', html: `❄️${PLUS}😇`, hint: 'Lie down in the yard and flap your arms.' },
+    { id: 'snowglobe', d: 'Easy', answer: 'Snow globe', html: `❄️${PLUS}🌍`, hint: 'Shake it and watch the flakes fall.' },
+    { id: 'jingle', d: 'Easy', answer: 'Jingle bells', html: `JINGLE 🔔🔔`, hint: 'Dashing through the snow...' },
+    { id: 'silverbells', d: 'Easy', answer: 'Silver bells', html: `🥈 🔔🔔`, hint: 'The second-place medal color + ding-dong.' },
+    { id: 'lights', d: 'Easy', answer: 'Christmas lights', alts: ['Xmas lights'], html: `🎄${PLUS}💡💡💡`, hint: 'You string them on the tree and the house.' },
+    { id: 'pinecone', d: 'Easy', answer: 'Pine cone', html: `🌲${PLUS}🍦`, hint: 'A kind of tree + what ice cream sits in.' },
+    { id: 'home', d: 'Easy', answer: 'Home for the holidays', html: `🏠 4 THE HOLIDAYS`, hint: 'Where you want to be in December. Say the number out loud.' },
+    { id: 'candycane', d: 'Easy', answer: 'Candy cane', html: `🍬${PLUS}🦯`, hint: 'A sweet treat + a walking stick.' },
+    { id: 'gingerbread', d: 'Easy', answer: 'Gingerbread man', html: `GINGER${PLUS}🍞${PLUS}👨`, hint: '"Run, run, as fast as you can..."' },
+    // Medium
+    { id: 'stocking', d: 'Medium', answer: 'Stocking', html: `📈${PLUS}👑`, hint: 'The stock market + a ruler who wears a crown. It hangs by the fireplace.' },
+    { id: 'santaclaus', d: 'Medium', answer: 'Santa Claus', alts: ['Santa Claws'], html: `SANTA${PLUS}🦞`, hint: 'What does a lobster pinch with? Say it out loud.' },
+    { id: 'silentnight', d: 'Medium', answer: 'Silent night', html: `🤫${PLUS}🌙`, hint: 'Shhh... + when the moon is out. It\'s a carol.' },
+    { id: 'letitsnow', d: 'Medium', answer: 'Let it snow', html: `LET IT ❄️ ❄️ ❄️`, hint: 'The song says it three times!' },
+    { id: 'elfshelf', d: 'Medium', answer: 'Elf on the shelf', html: stack('ELF', 'SHELF'), hint: 'Where is the first word sitting?' },
+    { id: 'peace', d: 'Medium', answer: 'Peace on earth', html: stack('☮️', '🌍'), hint: 'Where is the first symbol sitting? You see it on Christmas cards.' },
+    { id: 'wisemen', d: 'Medium', answer: 'Three wise men', alts: ['Wise men', '3 wise men'], html: `3 × 🦉👨`, hint: 'Owls are known for being... They followed the star.' },
+    { id: 'hohoho', d: 'Medium', answer: 'Ho ho ho', html: `HO<sup>3</sup>`, hint: 'A little math: something to the third power. Santa says it.' },
+    { id: 'santashelper', d: 'Medium', answer: "Santa's little helper", alts: ['Santas helper'], html: `SANTA'S <span class="tiny">helper</span>`, hint: 'Look at the SIZE of the second word.' },
+    { id: 'deckhalls', d: 'Medium', answer: 'Deck the halls', html: `🃏🃏🃏 THE HALLS`, hint: 'A full set of playing cards is called a...' },
+    { id: 'polar', d: 'Medium', answer: 'Polar express', alts: ['The polar express'], html: `🐻‍❄️${PLUS}🚂💨`, hint: 'An arctic bear + a super-fast train.' },
+    { id: 'whitexmas', d: 'Medium', answer: 'White Christmas', html: `<span class="paint-white">CHRISTMAS</span>`, hint: 'What COLOR is the word? Bing Crosby sang it.' },
+    { id: 'bluexmas', d: 'Medium', answer: 'Blue Christmas', html: `<span class="paint-blue">CHRISTMAS</span>`, hint: 'What COLOR is the word? Elvis sang it.' },
+    // Hard
+    { id: 'allwant', d: 'Hard', answer: 'All I want for Christmas is you', alts: ['All I want for Christmas is u'], html: `ALL 👁️ WANT 4 🎄 IS U`, hint: 'Read every picture as a sound. Mariah Carey sings it.' },
+    { id: 'rudolph', d: 'Hard', answer: 'Rudolph the red nosed reindeer', alts: ['Rudolph the red nose reindeer'], html: `RUDOLPH THE 🔴👃 🌧️🦌`, hint: 'A color + a body part, then weather + an animal.' },
+    { id: 'wrapping', d: 'Hard', answer: 'Wrapping paper', alts: ['Rapping paper'], html: `🎤${PLUS}📄`, hint: 'Sounds like what a rapper does + a sheet you write on.' },
+    { id: 'nutcracker', d: 'Hard', answer: 'Nutcracker', alts: ['The nutcracker'], html: `🥜${PLUS}🍘`, hint: 'A squirrel snack + a crunchy snack. It\'s also a ballet!' },
+    { id: 'chimney', d: 'Hard', answer: 'Chimney', html: `CHIM${PLUS}🦵`, hint: 'What is the joint in the middle of your leg called? Santa comes down it.' },
+    { id: 'yulelog', d: 'Hard', answer: 'Yule log', html: `U'LL${PLUS}🪵`, hint: 'Say the first part out loud. It burns in the fireplace.' },
+    { id: 'mistletoe', d: 'Hard', answer: 'Mistletoe', html: `🌫️${PLUS}L${PLUS}🦶`, hint: 'Fog + a letter + the little piggies on your foot.' },
+    { id: 'undermistletoe', d: 'Hard', answer: 'Under the mistletoe', html: stack('🌿 MISTLETOE', '🧍'), hint: 'Where is the person standing? Watch out for kisses!' },
+    { id: 'uglysweater', d: 'Hard', answer: 'Ugly sweater', html: `UGLY${PLUS}💦${PLUS}ER`, hint: 'What you do when you\'re hot, + ER. Worn to holiday parties.' },
+    { id: 'twelvedays', d: 'Hard', answer: 'Twelve days of Christmas', alts: ['12 days of Christmas'], html: `12 📅 OF 🎄`, hint: 'The song with a partridge in a pear tree.' },
+    { id: 'housetop', d: 'Hard', answer: 'Up on the housetop', html: stack('UP', '🏠 TOP'), hint: 'Where is the first word? Reindeer pause here.' },
+    { id: 'overriver', d: 'Hard', answer: 'Over the river and through the woods', html: `${stack('🛷', 'RIVER')}&nbsp; WO🛷ODS`, hint: 'Where is the sled in each part? "...to Grandmother\'s house we go!"' }
+  ];
+  const BY_ID = {};
+  PUZZLES.forEach(p => { BY_ID[p.id] = p; });
+
+  const DEFAULT_CONFIG = { s: 'SNOWFLAKE', p: ['reindeer', 'elfshelf', 'allwant'], k: '1225' };
+  const MAX_PUZZLES = 8;
+
+  /* ---------- Helpers ---------- */
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+    del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+  };
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function sanitize(c) {
+    if (!c || typeof c !== 'object') return null;
+    const p = (Array.isArray(c.p) ? c.p : []).filter(id => BY_ID[id]).slice(0, MAX_PUZZLES);
+    if (!p.length) return null;
+    const s = String(c.s || 'SNOWFLAKE').toUpperCase().trim().slice(0, 28) || 'SNOWFLAKE';
+    const k = String(c.k || '1225').replace(/\D/g, '').slice(0, 8) || '1225';
+    return { s, p, k };
+  }
+  function encodeConfig(cfg) {
+    const b = btoa(unescape(encodeURIComponent(JSON.stringify(cfg)))).replace(/=+$/, '');
+    return b.split('').reverse().join('').replace(/\+/g, '-').replace(/\//g, '_');
+  }
+  function decodeConfig(str) {
+    try {
+      let b = str.replace(/-/g, '+').replace(/_/g, '/').split('').reverse().join('');
+      while (b.length % 4) b += '=';
+      return sanitize(JSON.parse(decodeURIComponent(escape(atob(b)))));
+    } catch (e) { return null; }
+  }
+  function configFromHash() {
+    const m = (location.hash || '').match(/[#&]g=([^&]+)/);
+    return m ? decodeConfig(m[1]) : null;
+  }
+  function loadConfig() {
+    return configFromHash()
+      || decodeConfig(store.get('npr-config') || '')
+      || sanitize(BAKED)
+      || { ...DEFAULT_CONFIG, p: DEFAULT_CONFIG.p.slice() };
+  }
+
+  const norm = s => String(s).toUpperCase().replace(/&/g, ' AND ').replace(/[^A-Z0-9 ]/g, '').replace(/\s+/g, ' ').trim().replace(/\bX ?MAS\b/g, 'CHRISTMAS');
+  const squash = s => norm(s).replace(/ /g, '');
+  const noFiller = s => norm(s).split(' ').filter(w => !['THE', 'A', 'AN'].includes(w)).join('');
+  function lev(a, b) {
+    const dp = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      let prev = dp[0]; dp[0] = i;
+      for (let j = 1; j <= b.length; j++) {
+        const tmp = dp[j];
+        dp[j] = Math.min(dp[j] + 1, dp[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+        prev = tmp;
+      }
+    }
+    return dp[b.length];
+  }
+  // returns 'right' | 'close' | 'wrong'
+  function grade(guess, puzzle) {
+    const g1 = squash(guess), g2 = noFiller(guess);
+    if (!g1) return 'empty';
+    const targets = [puzzle.answer].concat(puzzle.alts || []);
+    let best = Infinity;
+    for (const t of targets) {
+      const t1 = squash(t), t2 = noFiller(t);
+      if (g1 === t1 || g2 === t2) return 'right';
+      best = Math.min(best, lev(g1, t1), lev(g2, t2));
+    }
+    const len = squash(puzzle.answer).length;
+    if (best <= 1 && len >= 6) return 'right';            // forgive one typo
+    if (best <= Math.max(2, Math.floor(len / 5))) return 'close';
+    return 'wrong';
+  }
+
+  async function copyText(t) {
+    try { await navigator.clipboard.writeText(t); return true; }
+    catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      let ok = false; try { ok = document.execCommand('copy'); } catch (_) {}
+      ta.remove(); return ok;
+    }
+  }
+
+  /* ---------- Game state ---------- */
+  let config = loadConfig();
+  let progressKey = '';
+  let state = { solved: [], hints: [] };
+
+  function loadProgress() {
+    progressKey = 'npr-progress-' + encodeConfig(config).slice(0, 40);
+    let saved = null;
+    try { saved = JSON.parse(store.get(progressKey) || 'null'); } catch (e) {}
+    const n = config.p.length;
+    state = {
+      solved: Array.from({ length: n }, (_, i) => !!(saved && saved.solved && saved.solved[i])),
+      hints: Array.from({ length: n }, (_, i) => (saved && saved.hints && saved.hints[i]) || 0)
+    };
+  }
+  const saveProgress = () => store.set(progressKey, JSON.stringify(state));
+  const currentIndex = () => { const i = state.solved.indexOf(false); return i === -1 ? config.p.length : i; };
+
+  function hintHtml(p, level) {
+    if (level <= 0) return '';
+    let out = `💡 ${esc(p.hint)}`;
+    const words = norm(p.answer).split(' ');
+    if (level >= 2) {
+      const pattern = words.map(w => w.split('').map((ch, i) => (level >= 3 && i === 0) ? ch : '_').join(' ')).join('   ');
+      out += `<span class="pattern">${pattern}</span>`;
+      out += `<span style="display:block;margin-top:4px;color:var(--muted);font-size:0.76rem;">${words.length} word${words.length > 1 ? 's' : ''}${level >= 3 ? ' · first letters shown' : ''}</span>`;
+    }
+    return out;
+  }
+  const hintLabel = lvl => lvl === 0 ? '💡 Need a hint?' : lvl === 1 ? '💡 Show blanks' : lvl === 2 ? '💡 First letters' : '';
+
+  function render() {
+    const n = config.p.length;
+    const cur = currentIndex();
+    const bar = $('stepBar');
+    bar.style.gridTemplateColumns = `repeat(${Math.min(n, 4)}, 1fr)`;
+    bar.innerHTML = config.p.map((_, i) => {
+      const cls = state.solved[i] ? 'solved' : (i === cur ? 'active' : '');
+      const label = state.solved[i] ? `✓ #${i + 1}` : (n <= 3 ? `Puzzle #${i + 1}` : `#${i + 1}`);
+      return `<div class="step-pill ${cls}">${label}</div>`;
+    }).join('');
+
+    $('tagline').textContent = n === 1 ? 'Solve the picture puzzle to unlock the secret word'
+      : `Solve all ${n} picture puzzles to unlock the secret word`;
+
+    $('puzzleList').innerHTML = config.p.map((id, i) => {
+      const p = BY_ID[id];
+      const solved = state.solved[i];
+      const locked = !solved && i > cur;
+      const lvl = state.hints[i];
+      const status = solved ? '✅ Solved' : locked ? '🔒 Locked' : 'Unsolved';
+      const sub = solved ? `<div class="solved-answer">${esc(p.answer)}</div>`
+        : locked ? `<div class="rebus-sub">Unlocks after Puzzle #${i}</div>`
+        : `<div class="rebus-sub">Say each picture out loud — what Christmas word or phrase is it?</div>`;
+      return `
+      <section class="card rebus-card ${locked ? 'locked' : ''}" data-i="${i}">
+        <div class="rebus-header">
+          <span class="rebus-badge">Picture Puzzle #${i + 1}</span>
+          <span class="rebus-status ${solved ? 'done' : ''}">${status}</span>
+        </div>
+        <div class="rebus-canvas ${solved ? 'solved-box' : ''}">
+          <div class="rebus-visual ${locked ? 'blurred' : ''}" aria-hidden="${locked}">${p.html}</div>
+          ${sub}
+        </div>
+        ${solved ? '' : `
+        <div class="answer-row" data-i="${i}">
+          <input type="text" id="input${i}" placeholder="${locked ? 'Locked' : 'Type answer...'}" autocomplete="off" autocapitalize="characters" spellcheck="false" ${locked ? 'disabled' : ''}>
+          <button class="btn btn-primary" type="button" data-check="${i}" ${locked ? 'disabled' : ''}>Check</button>
+        </div>
+        <div class="hint-box ${lvl ? '' : 'hidden'}" id="hintBox${i}">${hintHtml(p, lvl)}</div>
+        <div class="hint-bar">
+          <span class="feedback" id="feedback${i}">${locked ? `Solve Puzzle #${i} first` : (i < n - 1 ? `Solve this to unlock Puzzle #${i + 2}` : 'Last one — solve it to get the secret word!')}</span>
+          ${lvl < 3 && !locked ? `<button type="button" class="hint-link" data-hint="${i}">${hintLabel(lvl)}</button>` : ''}
+        </div>`}
+      </section>`;
+    }).join('');
+
+    const allDone = cur >= n;
+    $('victoryCard').classList.toggle('hidden', !allDone);
+    $('secretOutput').textContent = config.s;
+  }
+
+  const WRONG = ['Not quite — try again!', 'Nope! Look at the pictures again.', 'Close your eyes and say it out loud...', 'Not it — the elves believe in you!'];
+
+  function check(i) {
+    if (i !== currentIndex()) return;
+    const input = $('input' + i);
+    const fb = $('feedback' + i);
+    const result = grade(input.value, BY_ID[config.p[i]]);
+    if (result === 'empty') { input.focus(); return; }
+    if (result === 'right') {
+      state.solved[i] = true; saveProgress(); render();
+      const next = currentIndex();
+      if (next < config.p.length) {
+        const card = document.querySelector(`.rebus-card[data-i="${next}"]`);
+        try { if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+        setTimeout(() => { const el = $('input' + next); try { if (el) el.focus({ preventScroll: true }); } catch (e) {} }, 350);
+      } else {
+        burstSnow();
+        try { $('victoryCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
+      }
+      return;
+    }
+    input.classList.remove('shake'); void input.offsetWidth; input.classList.add('shake');
+    if (result === 'close') { fb.textContent = '🔥 So close! Check your spelling.'; fb.className = 'feedback close'; }
+    else { fb.textContent = WRONG[Math.floor(Math.random() * WRONG.length)]; fb.className = 'feedback bad'; }
+  }
+
+  document.addEventListener('click', e => {
+    const c = e.target.closest('[data-check]');
+    if (c) { e.preventDefault(); check(Number(c.dataset.check)); return; }
+    const h = e.target.closest('[data-hint]');
+    if (!h) return;
+    const i = Number(h.dataset.hint);
+    const typed = ($('input' + i) || {}).value || '';
+    state.hints[i] = Math.min(3, state.hints[i] + 1); saveProgress(); render();
+    const inp = $('input' + i); if (inp) inp.value = typed;
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    const row = e.target.closest && e.target.closest('.answer-row');
+    if (row) { e.preventDefault(); check(Number(row.dataset.i)); }
+  });
+  document.addEventListener('animationend', e => { if (e.target.classList) e.target.classList.remove('shake'); });
+
+  $('copySecretBtn').addEventListener('click', async () => {
+    const ok = await copyText(config.s);
+    $('copySecretBtn').textContent = ok ? '✅ Copied! Paste it in Goosechase' : 'Press and hold the word to copy it';
+    setTimeout(() => { $('copySecretBtn').textContent = '📋 Copy Secret Word'; }, 2500);
+  });
+
+  /* ---------- Snow ---------- */
+  function addFlake(fast) {
+    const f = document.createElement('div');
+    f.className = 'snow'; f.textContent = Math.random() < 0.5 ? '❄' : '•';
+    f.style.left = Math.random() * 100 + 'vw';
+    f.style.fontSize = (8 + Math.random() * 12) + 'px';
+    const dur = fast ? 3 + Math.random() * 3 : 9 + Math.random() * 9;
+    f.style.animationDuration = dur + 's';
+    if (!fast) f.style.animationDelay = (-Math.random() * dur) + 's';
+    else f.style.animationIterationCount = '1';
+    document.body.appendChild(f);
+    if (fast) setTimeout(() => f.remove(), dur * 1000 + 100);
+  }
+  for (let i = 0; i < 18; i++) addFlake(false);
+  function burstSnow() { for (let i = 0; i < 40; i++) setTimeout(() => addFlake(true), i * 40); }
+
+  /* ---------- Organizer: PIN ---------- */
+  function openPin() {
+    $('pinInput').value = ''; $('pinError').classList.add('hidden');
+    $('pinModal').classList.remove('hidden');
+    setTimeout(() => $('pinInput').focus(), 50);
+  }
+  function submitPin() {
+    if ($('pinInput').value.trim() === config.k) { $('pinModal').classList.add('hidden'); openSetup(); }
+    else { $('pinError').classList.remove('hidden'); $('pinInput').select(); }
+  }
+  $('openSettingsBtn').addEventListener('click', openPin);
+  $('closePinBtn').addEventListener('click', () => $('pinModal').classList.add('hidden'));
+  $('submitPinBtn').addEventListener('click', submitPin);
+  $('pinInput').addEventListener('keydown', e => { if (e.key === 'Enter') submitPin(); });
+
+  /* ---------- Organizer: setup ---------- */
+  let draft = [];
+  const optionsHtml = sel => ['Easy', 'Medium', 'Hard'].map(d =>
+    `<optgroup label="${d}">` + PUZZLES.filter(p => p.d === d)
+      .map(p => `<option value="${p.id}" ${p.id === sel ? 'selected' : ''}>${esc(p.answer)}</option>`).join('') + '</optgroup>'
+  ).join('');
+
+  function renderSlots() {
+    $('slots').innerHTML = draft.map((id, i) => `
+      <div class="slot-row">
+        <span class="slot-num">${i + 1}</span>
+        <select data-slot="${i}" aria-label="Puzzle ${i + 1}" style="min-height:44px;border-radius:10px;border:1px solid #334155;background:#08101c;color:#f8fafc;padding:8px 10px;font-size:16px;width:100%;">${optionsHtml(id)}</select>
+        <button class="icon-btn" data-remove="${i}" aria-label="Remove puzzle ${i + 1}" ${draft.length <= 1 ? 'disabled style="opacity:.35"' : ''}>✕</button>
+        <div class="slot-preview">${BY_ID[id].html}</div>
+      </div>`).join('');
+    $('answerKey').innerHTML = draft.map(id => `<li><b>${esc(BY_ID[id].answer)}</b> <span class="hint-text">(${BY_ID[id].d})</span></li>`).join('');
+    $('addSlotBtn').disabled = draft.length >= MAX_PUZZLES;
+    $('addSlotBtn').style.opacity = draft.length >= MAX_PUZZLES ? '0.4' : '1';
+  }
+  function openSetup() {
+    draft = config.p.slice();
+    $('secretInput').value = config.s;
+    $('pinSetInput').value = config.k;
+    $('urlBox').classList.add('hidden'); $('copyLinkBtn').classList.add('hidden');
+    $('setupMsg').classList.add('hidden');
+    renderSlots();
+    $('setupModal').classList.remove('hidden');
+  }
+  const flash = (msg, bad) => {
+    const m = $('setupMsg'); m.textContent = msg; m.className = bad ? 'error-text' : 'ok-text';
+  };
+  function draftConfig() {
+    return sanitize({ s: $('secretInput').value, p: draft, k: $('pinSetInput').value });
+  }
+
+  $('slots').addEventListener('change', e => {
+    const s = e.target.closest('[data-slot]'); if (!s) return;
+    draft[Number(s.dataset.slot)] = s.value; renderSlots();
+  });
+  $('slots').addEventListener('click', e => {
+    const r = e.target.closest('[data-remove]'); if (!r || draft.length <= 1) return;
+    draft.splice(Number(r.dataset.remove), 1); renderSlots();
+  });
+  $('addSlotBtn').addEventListener('click', () => {
+    if (draft.length >= MAX_PUZZLES) return;
+    const unused = PUZZLES.filter(p => !draft.includes(p.id));
+    draft.push((unused[Math.floor(Math.random() * unused.length)] || PUZZLES[0]).id); renderSlots();
+  });
+  $('randomBtn').addEventListener('click', () => {
+    const lvl = $('randomLevel').value;
+    const pool = PUZZLES.filter(p => lvl === 'any' || p.d === lvl).map(p => p.id);
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    const picked = pool.slice(0, Math.min(draft.length, pool.length));
+    if (lvl === 'any') { const order = { Easy: 0, Medium: 1, Hard: 2 }; picked.sort((a, b) => order[BY_ID[a].d] - order[BY_ID[b].d]); }
+    draft = picked; renderSlots();
+  });
+  $('closeSetupBtn').addEventListener('click', () => $('setupModal').classList.add('hidden'));
+
+  $('applyBtn').addEventListener('click', () => {
+    const cfg = draftConfig(); if (!cfg) return flash('Pick at least one puzzle.', true);
+    config = cfg; store.set('npr-config', encodeConfig(cfg));
+    if (configFromHash()) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
+    loadProgress(); render(); flash('Saved! This device is now playing your game.');
+  });
+  $('linkBtn').addEventListener('click', () => {
+    const cfg = draftConfig(); if (!cfg) return flash('Pick at least one puzzle.', true);
+    const base = location.href.split('#')[0];
+    const url = base + '#g=' + encodeConfig(cfg);
+    $('urlBox').value = url; $('urlBox').classList.remove('hidden'); $('copyLinkBtn').classList.remove('hidden');
+    if (/^(about|blob|data|file):/i.test(base)) flash('Heads up: this page is not online yet, so this link will only work on this computer. Host the downloaded app first, then make links there.', true);
+    else flash('Link ready — paste it into your Goosechase mission.');
+  });
+  $('copyLinkBtn').addEventListener('click', async () => {
+    const ok = await copyText($('urlBox').value);
+    if (!ok) $('urlBox').select();
+    flash(ok ? 'Link copied!' : 'Select the link above and copy it.', !ok);
+  });
+  $('downloadBtn').addEventListener('click', () => {
+    const cfg = draftConfig(); if (!cfg) return flash('Pick at least one puzzle.', true);
+    const json = JSON.stringify(cfg).replace(/</g, '\\u003c');
+    const html = PRISTINE_SOURCE.replace(/\/\*BAKED\*\/[\s\S]*?\/\*END\*\//, () => '/*BAKED*/const BAKED = ' + json + ';/*END*/');
+    try {
+      const blob = new Blob([html], { type: 'text/html' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = 'north-pole-rebus-decoder.html';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      flash('Downloaded! That copy starts with your puzzles and secret word.');
+    } catch (e) { flash('This browser blocked the download. Try opening the app in Chrome or Safari directly.', true); }
+  });
+  $('resetBtn').addEventListener('click', () => {
+    store.del(progressKey); loadProgress(); render(); flash('Progress reset on this device.');
+  });
+
+  window.addEventListener('hashchange', () => { const c = configFromHash(); if (c) { config = c; loadProgress(); render(); } });
+
+  loadProgress();
+  render();
+  </script>
+</body>
+</html>
