@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>North Pole Rebus Decoder</title>
+  <style>
+    :root {
+      --bg: #09111e;
+      --card: #111c30;
+      --card-border: #223454;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --gold: #fbbf24;
+      --green: #22c55e;
+      --red: #ef4444;
+      --blue: #38bdf8;
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 14px;
+      min-height: 100dvh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at top, #172744 0%, var(--bg) 72%);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 460px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 2px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      user-select: none;
+      cursor: pointer;
+    }
+
+    .brand-icon {
+      font-size: 1.7rem;
+      line-height: 1;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .icon-btn {
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 1.15rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Step Pills */
+    .step-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .step-pill {
+      padding: 9px 10px;
+      border-radius: 12px;
+      border: 1px solid #263859;
+      background: #0d1626;
+      font-size: 0.8rem;
+      font-weight: 800;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .step-pill.active {
+      border-color: var(--gold);
+      background: rgba(251, 191, 36, 0.14);
+      color: var(--gold);
+    }
+
+    .step-pill.solved {
+      border-color: var(--green);
+      background: rgba(34, 197, 94, 0.16);
+      color: #86efac;
+    }
+
+    /* Rebus Stage Card */
+    .rebus-card {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: opacity 0.25s ease;
+    }
+
+    .rebus-card.locked {
+      opacity: 0.55;
+      pointer-events: none;
+    }
+
+    .rebus-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .rebus-badge {
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--blue);
+    }
+
+    .rebus-status {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .rebus-status.done {
+      color: #4ade80;
+    }
+
+    .rebus-canvas {
+      min-height: 132px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #08101c 0%, #0d182b 100%);
+      border: 2px dashed #2c4268;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 6px;
+    }
+
+    .rebus-canvas.solved-box {
+      border-style: solid;
+      border-color: var(--green);
+      background: rgba(34, 197, 94, 0.1);
+    }
+
+    .rebus-visual {
+      font-size: 1.55rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      line-height: 1.3;
+      color: #f8fafc;
+      word-break: break-word;
+    }
+
+    .rebus-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .answer-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+    }
+
+    .answer-row input {
+      width: 100%;
+      min-height: 46px;
+      border-radius: 12px;
+      border: 1px solid #334155;
+      background: #08101c;
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .answer-row input.shake {
+      border-color: var(--red);
+      animation: shakeInput 0.35s ease;
+    }
+
+    @keyframes shakeInput {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    .btn {
+      min-height: 46px;
+      border-radius: 12px;
+      border: none;
+      font-size: 0.92rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #fff;
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #0f172a;
+      width: 100%;
+    }
+
+    .btn-success {
+      background: linear-gradient(135deg, #16a34a, #15803d);
+      color: #fff;
+    }
+
+    .btn-secondary {
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid #334155;
+    }
+
+    .hint-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .hint-link {
+      background: none;
+      border: none;
+      color: var(--gold);
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+      padding: 6px 4px;
+      min-height: 36px;
+    }
+
+    /* Victory Card */
+    .victory-card {
+      border: 2px solid var(--green);
+      background: linear-gradient(180deg, rgba(22, 163, 74, 0.24), rgba(17, 28, 48, 0.96));
+      text-align: center;
+    }
+
+    .victory-card h2 {
+      margin: 0 0 6px;
+      color: #4ade80;
+      font-size: 1.24rem;
+      letter-spacing: 0.04em;
+    }
+
+    .secret-box {
+      margin: 12px 0;
+      padding: 14px;
+      border-radius: 12px;
+      background: #060b14;
+      border: 1px solid var(--green);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      color: #fef08a;
+      word-break: break-all;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.85);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 460px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 18px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-panel h2 {
+      margin: 0;
+      font-size: 1.12rem;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      min-height: 44px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #08101c;
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 0.94rem;
+      font-family: inherit;
+    }
+
+    .char-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      color: #86efac;
+    }
+
+    .char-badge.over {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+    }
+
+    .url-box {
+      width: 100%;
+      min-height: 58px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #060b14;
+      color: #38bdf8;
+      padding: 10px;
+      font-size: 0.8rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      word-break: break-all;
+      resize: none;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .error-text {
+      color: #f87171;
+      font-size: 0.82rem;
+      margin: 0;
+    }
+
+    .hint-text {
+      color: var(--muted);
+      font-size: 0.78rem;
+      margin: 0;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header>
+      <div class="brand" id="secretHeader" title="North Pole Rebus Decoder">
+        <span class="brand-icon">🧩</span>
+        <div>
+          <h1>Rebus Decoder</h1>
+          <p>Solve Both Visual Puzzles to Unlock</p>
+        </div>
+      </div>
+      <button class="icon-btn" id="openSettingsBtn" aria-label="Organizer Settings" title="Organizer Settings">⚙️</button>
+    </header>
+
+    <!-- Progress Steps -->
+    <div class="step-bar">
+      <div class="step-pill active" id="stepPill1">1. Rebus Puzzle #1</div>
+      <div class="step-pill" id="stepPill2">2. Rebus Puzzle #2</div>
+    </div>
+
+    <!-- Victory Reveal Card -->
+    <section class="card victory-card hidden" id="victoryCard">
+      <h2>🎄 BOTH PUZZLES SOLVED!</h2>
+      <p style="margin: 0; font-size: 0.88rem; color: #dcfce7;">You cracked the North Pole visual cipher! Copy this secret word into Goosechase:</p>
+      <div class="secret-box" id="secretOutput">SNOWFLAKE</div>
+      <button class="btn btn-gold" id="copySecretBtn">📋 Copy Secret Word</button>
+    </section>
+
+    <!-- Rebus 1 Card -->
+    <section class="card rebus-card" id="card1">
+      <div class="rebus-header">
+        <span class="rebus-badge">Visual Puzzle #1</span>
+        <span class="rebus-status" id="status1">Unsolved</span>
+      </div>
+      <div class="rebus-canvas" id="canvas1">
+        <div class="rebus-visual" id="visual1"></div>
+        <div class="rebus-sub" id="sub1">Decode the holiday phrase or word</div>
+      </div>
+      <div class="answer-row" id="controls1">
+        <input type="text" id="input1" placeholder="Type answer..." autocomplete="off" />
+        <button class="btn btn-primary" id="checkBtn1">Check</button>
+      </div>
+      <div class="hint-bar">
+        <span id="feedback1">Solve Puzzle #1 to unlock Puzzle #2</span>
+        <button type="button" class="hint-link" id="hintBtn1">💡 Need a hint?</button>
+      </div>
+    </section>
+
+    <!-- Rebus 2 Card -->
+    <section class="card rebus-card locked" id="card2">
+      <div class="rebus-header">
+        <span class="rebus-badge">Visual Puzzle #2</span>
+        <span class="rebus-status" id="status2">🔒 Locked</span>
+      </div>
+      <div class="rebus-canvas" id="canvas2">
+        <div class="rebus-visual" id="visual2"></div>
+        <div class="rebus-sub" id="sub2">Unlocks after Puzzle #1</div>
+      </div>
+      <div class="answer-row" id="controls2">
+        <input type="text" id="input2" placeholder="Type answer..." autocomplete="off" />
+        <button class="btn btn-primary" id="checkBtn2">Check</button>
+      </div>
+      <div class="hint-bar">
+        <span id="feedback2">Complete Puzzle #1 first</span>
+        <button type="button" class="hint-link" id="hintBtn2">💡 Need a hint?</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- PIN Lock Modal -->
+  <div class="modal-backdrop hidden" id="pinModal">
+    <div class="modal-panel">
+      <h2>🔒 Organizer Access Only</h2>
+      <p class="hint-text">Enter your 4-digit Organizer PIN to choose rebus puzzles, view answers, or generate Goosechase links.</p>
+      <div class="field">
+        <label for="pinInput">Organizer PIN</label>
+        <input type="password" id="pinInput" inputmode="numeric" maxlength="8" placeholder="••••" />
+      </div>
+      <p class="error-text hidden" id="pinError">Incorrect PIN. Try again.</p>
+      <div class="btn-row">
+        <button class="btn btn-secondary" id="closePinBtn">Cancel</button>
+        <button class="btn btn-gold" id="submitPinBtn">Unlock Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Organizer Setup Modal -->
+  <div class="modal-backdrop hidden" id="setupModal">
+    <div class="modal-panel">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2>⚙️ Rebus Decoder Setup</h2>
+        <button class="icon-btn" id="closeSetupBtn" aria-label="Close">✕</button>
+      </div>
+
+      <div class="field">
+        <label for="secretInput">Secret Goosechase Word</label>
+        <input type="text" id="secretInput" maxlength="28" placeholder="SNOWFLAKE" />
+      </div>
+
+      <div class="field">
+        <label for="presetSelect">2-Puzzle Rebus Pair</label>
+        <select id="presetSelect">
+          <option value="0">Pair 1: "Silent Night" + "Rudolph the Red-
